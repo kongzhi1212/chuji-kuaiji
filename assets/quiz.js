@@ -63,6 +63,7 @@
     unansweredCount: document.getElementById("unansweredCount"),
     accuracyValue: document.getElementById("accuracyValue"),
     resultBreakdown: document.getElementById("resultBreakdown"),
+    pointAnalysis: document.getElementById("pointAnalysis"),
     sideScore: document.getElementById("sideScore"),
     sideScoreValue: document.getElementById("sideScoreValue"),
     retryBtnSide: document.getElementById("retryBtnSide"),
@@ -651,6 +652,9 @@
     if (el.unansweredCount) el.unansweredCount.innerHTML = notAnswered + " <small>题</small>";
     if (el.accuracyValue) el.accuracyValue.innerHTML = formatNumber(accuracy) + " <small>%</small>";
     if (el.resultBreakdown) el.resultBreakdown.innerHTML = buildBreakdown(typeStats);
+    const pointAnalysis = window.PointAnalysis
+      ? window.PointAnalysis.render(el.pointAnalysis, questions, questionResults)
+      : null;
     if (el.sideScore) el.sideScore.classList.add("is-visible");
     if (el.sideScoreValue) el.sideScoreValue.textContent = formatNumber(score);
 
@@ -707,7 +711,11 @@
         partial: partial,
         wrong: wrong,
         unanswered: notAnswered,
-        durationSec: Math.round((Date.now() - startedAt) / 1000)
+        durationSec: Math.round((Date.now() - startedAt) / 1000),
+        weakPoints: pointAnalysis ? pointAnalysis.weak.slice(0, 6).map(function (item) { return item.point; }) : [],
+        weakCount: pointAnalysis ? pointAnalysis.weakCount : 0,
+        pointCount: pointAnalysis ? pointAnalysis.pointCount : 0,
+        mastery: pointAnalysis ? pointAnalysis.mastery : 0
       });
       if (saved && el.resultSummary && el.resultSummary.textContent.indexOf("做题记录") === -1) {
         el.resultSummary.textContent += "已保存到做题记录。";

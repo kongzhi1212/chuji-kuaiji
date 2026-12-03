@@ -63,6 +63,7 @@
     wrongCount: document.getElementById("examWrongCount"),
     unansweredCount: document.getElementById("examUnansweredCount"),
     breakdown: document.getElementById("examResultBreakdown"),
+    pointAnalysis: document.getElementById("pointAnalysis"),
     sideScore: document.getElementById("examSideScore"),
     sideScoreValue: document.getElementById("examSideScoreValue")
   };
@@ -715,6 +716,9 @@
         return "<span>" + TYPE_LABEL[type] + " " + formatNumber(typeStats[type].score) + "/" + typeStats[type].max + " 分</span>";
       }).join("");
     }
+    const pointAnalysis = window.PointAnalysis
+      ? window.PointAnalysis.render(el.pointAnalysis, questions, questionResults)
+      : null;
     if (el.sideScore) el.sideScore.classList.add("is-visible");
     if (el.sideScoreValue) el.sideScoreValue.textContent = formatNumber(score);
 
@@ -765,7 +769,11 @@
         partial: partial,
         wrong: wrong,
         unanswered: notAnswered,
-        durationSec: examStartedAt ? Math.round((Date.now() - examStartedAt) / 1000) : 0
+        durationSec: examStartedAt ? Math.round((Date.now() - examStartedAt) / 1000) : 0,
+        weakPoints: pointAnalysis ? pointAnalysis.weak.slice(0, 6).map(function (item) { return item.point; }) : [],
+        weakCount: pointAnalysis ? pointAnalysis.weakCount : 0,
+        pointCount: pointAnalysis ? pointAnalysis.pointCount : 0,
+        mastery: pointAnalysis ? pointAnalysis.mastery : 0
       });
       if (saved && el.resultSummary && el.resultSummary.textContent.indexOf("做题记录") === -1) {
         el.resultSummary.textContent += " 已保存到做题记录。";

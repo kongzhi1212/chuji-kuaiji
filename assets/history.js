@@ -130,6 +130,10 @@
       const rawText = Number.isFinite(rawScore) && Number.isFinite(rawTotal) && rawTotal
         ? "原始得分 " + formatNumber(rawScore) + "/" + formatNumber(rawTotal)
         : "";
+      const weakPoints = Array.isArray(record.weakPoints) ? record.weakPoints.filter(Boolean) : [];
+      const weakText = weakPoints.length
+        ? "薄弱考点：" + weakPoints.join("、") + (Number(record.weakCount) > weakPoints.length ? " 等 " + record.weakCount + " 个" : "")
+        : "";
 
       return (
         '<article class="history-item">' +
@@ -142,6 +146,7 @@
             '<p>全对 ' + correct + " · 部分得分 " + partial + " · 错误 " + wrong + " · 未答 " + unanswered +
               " · 共 " + total + " 题 · 用时 " + formatDuration(Number(record.durationSec)) + "</p>" +
             (rawText ? '<small class="history-raw">' + escapeHtml(rawText) + "</small>" : "") +
+            (weakText ? '<small class="history-weak">' + escapeHtml(weakText) + "</small>" : "") +
           "</div>" +
           '<div class="history-score"><strong>' + formatNumber(Number(record.score) || 0) + '</strong><span>分</span><small>' + correct + "/" + total + " 全对</small></div>" +
           '<a class="history-retry" href="' + escapeHtml(url) + '">再做一次</a>' +
