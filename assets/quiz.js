@@ -7,6 +7,7 @@
   const SECTION_BANK = window.SECTION_BANK || {};
   const SECTION_EXTRA = window.SECTION_EXTRA || {};
   const CHAPTER_MULTI = window.CHAPTER_MULTI || {};
+  const YEAR_BANK = window.YEAR_BANK || {};
   const HISTORY = window.QuizHistory;
   const WRONG_STORE = window.WrongBook;
   const startedAt = Date.now();
@@ -163,6 +164,17 @@
           sectionTitle: "章节多选"
         }));
       }
+      const yearPool = (YEAR_BANK[subject] || []).filter(function (question) {
+        return Number(question.chapterNo) === Number(chapterNo);
+      });
+      const yearQuestion = shuffle(yearPool)[0];
+      if (yearQuestion) {
+        questions.push(Object.assign({}, yearQuestion, {
+          sourceKey: subject,
+          sourceLabel: "第 " + chapterNo + " 章",
+          sectionTitle: "历年考点扩展"
+        }));
+      }
       questions = shuffle(questions);
     }
 
@@ -190,7 +202,7 @@
       key: subject,
       eyebrow: "章节测试",
       title: BANK[subject].name + " · 第 " + chapterNo + " 章 " + chapterName,
-      description: "本章共 " + selectedSections.length + " 个小节。每节随机抽取 1 道单选 + 1 道判断，并加入 1 道章节多选，共 " + questions.length + " 题。",
+      description: "本章共 " + selectedSections.length + " 个小节。每节随机抽取 1 道单选 + 1 道判断，并加入 1 道章节多选和 1 道历年考点扩展题，共 " + questions.length + " 题。",
       minutes: 12,
       questions: questions,
       scoreMode: "raw",
@@ -240,7 +252,9 @@
     return;
   }
 
-  const quiz = isWrongDrill ? makeWrongQuiz(subjectParam) : makePracticeQuiz(subjectParam, chapterParam, sectionParam);
+  const quiz = isWrongDrill
+    ? makeWrongQuiz(subjectParam)
+    : makePracticeQuiz(subjectParam, chapterParam, sectionParam);
   if (!quiz) {
     window.location.replace(isWrongDrill ? "wrong.html" : "practice.html");
     return;

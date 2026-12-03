@@ -2718,6 +2718,8 @@ body.modal-open {
   color: var(--rust);
 }
 
+
+
 .history-main > p {
   margin-top: 3px;
   color: var(--muted);

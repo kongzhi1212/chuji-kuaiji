@@ -5,6 +5,7 @@
   const QUICK_BANK = window.QUESTION_BANK || {};
   const SECTION_BANK = window.SECTION_BANK || {};
   const SECTION_EXTRA = window.SECTION_EXTRA || {};
+  const YEAR_BANK = window.YEAR_BANK || {};
   const RANDOM_CASES = window.RANDOM_CASES || {};
   const HISTORY = window.QuizHistory;
   const WRONG_STORE = window.WrongBook;
@@ -107,6 +108,7 @@
 
     const quick = QUICK_BANK[subjectKey];
     if (quick) addQuestions(quick.questions, "专项题库");
+    addQuestions(YEAR_BANK[subjectKey], "历年考点");
     addSectionBank(SECTION_BANK[subjectKey], "分章题库");
     addSectionBank(SECTION_EXTRA[subjectKey], "分章题库");
     if (fixedExam) {

@@ -6,6 +6,7 @@
   const BANKS = window.SECTION_BANK || {};
   const EXTRAS = window.SECTION_EXTRA || {};
   const CHAPTER_MULTI = window.CHAPTER_MULTI || {};
+  const YEAR_BANK = window.YEAR_BANK || {};
   if (!DATA || !META) return;
 
   const list = document.getElementById("practiceChapters");
@@ -88,11 +89,14 @@
         return sum + pool.length;
       }, 0);
       const chapterMulti = (CHAPTER_MULTI[subject] && CHAPTER_MULTI[subject][chapter.no]) || [];
+      const chapterYear = (YEAR_BANK[subject] || []).filter(function (question) {
+        return Number(question.chapterNo) === Number(chapter.no);
+      });
       const chapterTestCount = sectionPools.reduce(function (sum, pool) {
         return sum +
           (pool.some(function (q) { return q.type === "single"; }) ? 1 : 0) +
           (pool.some(function (q) { return q.type === "judge"; }) ? 1 : 0);
-      }, 0) + (chapterMulti.length ? 1 : 0);
+      }, 0) + (chapterMulti.length ? 1 : 0) + (chapterYear.length ? 1 : 0);
       totalSections += chapterMeta.sections.length;
       totalPool += chapterPoolCount;
 
@@ -121,7 +125,7 @@
               '<span class="chapter-no">' + pad(chapter.no) + "</span>" +
               "<div>" +
                 "<h3>" + escapeHtml(chapter.title) + "</h3>" +
-                '<p><span class="practice-stars">' + stars + "</span> " + chapterMeta.sections.length + " 个小节 · 题库 " + chapterPoolCount + " 题 · 多选 " + chapterMulti.length + " 题</p>" +
+                '<p><span class="practice-stars">' + stars + "</span> " + chapterMeta.sections.length + " 个小节 · 题库 " + chapterPoolCount + " 题 · 多选 " + chapterMulti.length + " 题 · 历年扩展 " + chapterYear.length + " 题</p>" +
               "</div>" +
             "</div>" +
             '<a class="btn btn-outline btn-small" href="quiz.html?mode=chapter&subject=' + subject + "&chapter=" + chapter.no + '">本章测试 · ' + chapterTestCount + " 题</a>" +
