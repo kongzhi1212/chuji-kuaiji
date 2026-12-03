@@ -778,6 +778,34 @@ li {
 }
 
 /* ---------- Notes ---------- */
+.syllabus-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid rgba(197, 150, 63, 0.22);
+  border-radius: 10px;
+  background: rgba(246, 234, 210, 0.42);
+}
+
+.syllabus-badge {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--green);
+  color: var(--white);
+  font-size: 8.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.syllabus-note p {
+  color: #735c2f;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
 .notes-shell {
   overflow: hidden;
   border: 1px solid var(--line);
