@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="初级会计实战演练机考模拟：按官方题型结构组卷，55题、100分，含单选、多选、判断、不定项选择题，倒计时交卷并逐题解析。">
+  <meta name="description" content="初级会计实战演练随机卷：按官方题型结构从题库随机抽取55题，含单选、多选、判断、不定项选择题，倒计时交卷并逐题解析。">
   <title>实战演练 · 初级会计考点通关</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
@@ -31,7 +31,7 @@
     <section class="exam-intro" id="examIntro">
       <div class="container exam-intro-grid">
         <div>
-          <p class="eyebrow">实战演练 · 全真结构</p>
+          <p class="eyebrow">实战演练 · 随机组卷</p>
           <h1 id="examIntroTitle">正在加载试卷……</h1>
           <p class="hero-lead" id="examIntroDesc"></p>
           <ul class="quiz-meta" id="examIntroMeta"></ul>
@@ -131,8 +131,14 @@
     <button class="btn btn-primary" id="examMobileSubmit" type="button">交卷</button>
   </div>
 
+  <script src="assets/questions.js"></script>
+  <script src="assets/section-bank-shiwu.js"></script>
+  <script src="assets/section-bank-jingji.js"></script>
+  <script src="assets/section-extra-shiwu.js"></script>
+  <script src="assets/section-extra-jingji.js"></script>
   <script src="assets/mock-shiwu.js"></script>
   <script src="assets/mock-jingji.js"></script>
+  <script src="assets/random-cases.js"></script>
   <script src="assets/exam.js"></script>
 </body>
 </html>

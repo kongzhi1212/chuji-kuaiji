@@ -4,6 +4,7 @@
   const DATA = window.KNOWLEDGE;
   const META = window.SECTION_META;
   const BANKS = window.SECTION_BANK || {};
+  const EXTRAS = window.SECTION_EXTRA || {};
   if (!DATA || !META) return;
 
   const list = document.getElementById("practiceChapters");
@@ -37,23 +38,26 @@
     return String(number).padStart(2, "0");
   }
 
-  function getBankQuestions(subject, chapterNo, sectionNo) {
-    const chapterBank = BANKS[subject] && BANKS[subject][chapterNo];
-    const sectionBank = chapterBank && chapterBank[sectionNo];
-    return sectionBank && Array.isArray(sectionBank.questions) ? sectionBank.questions : [];
-  }
-
-  function getChapterQuestionCount(subject, chapter) {
-    const chapterMeta = META[subject] && META[subject][chapter.no];
-    if (!chapterMeta) return 0;
-    return chapterMeta.sections.reduce(function (sum, section) {
-      const questions = getBankQuestions(subject, chapter.no, section.no);
-      return sum + (questions.length || 2);
-    }, 0);
+  function getSectionPool(subject, chapterNo, sectionNo) {
+    const all = [];
+    const seen = new Set();
+    [BANKS, EXTRAS].forEach(function (bank) {
+      const chapterBank = bank[subject] && bank[subject][chapterNo];
+      const sectionBank = chapterBank && chapterBank[sectionNo];
+      if (!sectionBank || !Array.isArray(sectionBank.questions)) return;
+      sectionBank.questions.forEach(function (question) {
+        const key = String(question.stem || "").trim();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          all.push(question);
+        }
+      });
+    });
+    return all;
   }
 
   function getSectionTypes(subject, chapterNo, sectionNo) {
-    const questions = getBankQuestions(subject, chapterNo, sectionNo);
+    const questions = getSectionPool(subject, chapterNo, sectionNo);
     const types = [];
     questions.forEach(function (question) {
       const label = TYPE_LABEL[question.type];
@@ -72,24 +76,34 @@
     list.setAttribute("aria-labelledby", "practice-tab-" + subject);
 
     let totalSections = 0;
-    let totalQuestions = 0;
+    let totalPool = 0;
     const chapterHtml = subjectData.chapters.map(function (chapter) {
       const chapterMeta = metaChapters[chapter.no];
       if (!chapterMeta) return "";
-      const chapterQuestionCount = getChapterQuestionCount(subject, chapter);
+      const sectionPools = chapterMeta.sections.map(function (section) {
+        return getSectionPool(subject, chapter.no, section.no);
+      });
+      const chapterPoolCount = sectionPools.reduce(function (sum, pool) {
+        return sum + pool.length;
+      }, 0);
+      const chapterTestCount = sectionPools.reduce(function (sum, pool) {
+        return sum +
+          (pool.some(function (q) { return q.type === "single"; }) ? 1 : 0) +
+          (pool.some(function (q) { return q.type === "judge"; }) ? 1 : 0);
+      }, 0);
       totalSections += chapterMeta.sections.length;
-      totalQuestions += chapterQuestionCount;
+      totalPool += chapterPoolCount;
 
-      const sections = chapterMeta.sections.map(function (section) {
+      const sections = chapterMeta.sections.map(function (section, sectionIndex) {
         const pointCount = section.pointRange[1] - section.pointRange[0] + 1;
-        const questionCount = getBankQuestions(subject, chapter.no, section.no).length || 2;
+        const questionCount = sectionPools[sectionIndex].length;
         const href = "quiz.html?mode=section&subject=" + subject + "&chapter=" + chapter.no + "&section=" + section.no;
         return (
           '<a class="practice-section" href="' + href + '">' +
             '<span class="practice-section-no">' + pad(section.no) + "</span>" +
             '<span class="practice-section-main">' +
               '<strong>' + escapeHtml(section.title) + "</strong>" +
-              "<small>" + pointCount + " 个考点 · " + questionCount + " 题</small>" +
+              "<small>" + pointCount + " 个考点 · 题库 " + questionCount + " 题 · 随机抽 2 题</small>" +
             "</span>" +
             '<span class="practice-section-type">' + escapeHtml(getSectionTypes(subject, chapter.no, section.no)) + "</span>" +
             '<span class="practice-section-arrow" aria-hidden="true">→</span>' +
@@ -105,10 +119,10 @@
               '<span class="chapter-no">' + pad(chapter.no) + "</span>" +
               "<div>" +
                 "<h3>" + escapeHtml(chapter.title) + "</h3>" +
-                '<p><span class="practice-stars">' + stars + "</span> " + chapterMeta.sections.length + " 个小节 · " + chapterQuestionCount + " 题</p>" +
+                '<p><span class="practice-stars">' + stars + "</span> " + chapterMeta.sections.length + " 个小节 · 题库 " + chapterPoolCount + " 题</p>" +
               "</div>" +
             "</div>" +
-            '<a class="btn btn-outline btn-small" href="quiz.html?mode=chapter&subject=' + subject + "&chapter=" + chapter.no + '">本章测试 · ' + chapterQuestionCount + " 题</a>" +
+            '<a class="btn btn-outline btn-small" href="quiz.html?mode=chapter&subject=' + subject + "&chapter=" + chapter.no + '">本章测试 · ' + chapterTestCount + " 题</a>" +
           "</div>" +
           '<div class="practice-sections">' + sections + "</div>" +
         "</article>"
@@ -117,7 +131,7 @@
 
     list.innerHTML = chapterHtml;
     if (countEl) {
-      countEl.textContent = "共 " + subjectData.chapters.length + " 章 · " + totalSections + " 小节 · " + totalQuestions + " 题";
+      countEl.textContent = "共 " + subjectData.chapters.length + " 章 · " + totalSections + " 小节 · 题库 " + totalPool + " 题";
     }
   }
 

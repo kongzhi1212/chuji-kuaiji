@@ -34,13 +34,13 @@
       <div class="container quiz-hero-inner">
         <p class="eyebrow">试题测试 · 分章分节</p>
         <h1>每一章、每一节，都有题可练</h1>
-        <p class="hero-lead">先按小节练透，再做整章测试。每小节固定 2 道题：1 道单项选择题 + 1 道判断题；章节测试自动合并本章所有小节题目。</p>
+        <p class="hero-lead">每个小节建立独立题池，每次进入随机抽取 1 道单项选择题 + 1 道判断题；章节测试再从每个小节随机抽题组卷，避免每次重复。</p>
         <ul class="quiz-meta" aria-label="分章题库概况">
           <li>两科 18 章</li>
           <li>54 个小节</li>
-          <li>108 道小节题</li>
-          <li>章节测试自动组卷</li>
-          <li>交卷即出分并看解析</li>
+          <li>216 道小节题库</li>
+          <li>每节随机抽 2 题</li>
+          <li>章节随机组卷</li>
         </ul>
         <div class="hub-hero-actions">
           <a class="btn btn-light" href="mock.html">进入实战演练
@@ -53,21 +53,16 @@
 
     <section class="section practice-main">
       <div class="container">
-        <div class="quick-test-grid" aria-label="快速测试">
-          <a class="quick-test-card" href="quiz.html?subject=shiwu">
-            <span>快速测试 · 实务</span>
-            <strong>20 题专项</strong>
-            <small>选择 + 判断 + 多选</small>
+        <div class="quick-test-grid" aria-label="官方结构随机卷">
+          <a class="quick-test-card" href="exam.html?subject=shiwu">
+            <span>官方结构随机卷 · 实务</span>
+            <strong>55 题 · 100 分</strong>
+            <small>105 分钟 · 每次从题库重新抽题</small>
           </a>
-          <a class="quick-test-card" href="quiz.html?subject=jingji">
-            <span>快速测试 · 经济法</span>
-            <strong>20 题专项</strong>
-            <small>选择 + 判断 + 多选</small>
-          </a>
-          <a class="quick-test-card quick-test-card--all" href="quiz.html?subject=all">
-            <span>快速测试 · 两科</span>
-            <strong>40 题综合</strong>
-            <small>两科混合自测</small>
+          <a class="quick-test-card quick-test-card--all" href="exam.html?subject=jingji">
+            <span>官方结构随机卷 · 经济法</span>
+            <strong>55 题 · 100 分</strong>
+            <small>75 分钟 · 每次从题库重新抽题</small>
           </a>
         </div>
 
@@ -76,7 +71,7 @@
             <p class="eyebrow">按章刷题</p>
             <h2>选择科目，开始小节练习</h2>
           </div>
-          <p class="section-intro">每个小节 2 题：单选题检测理解，判断题检查易错点。章节测试会把本章小节题合并成一套。</p>
+          <p class="section-intro">每个小节题池 4 题，每次随机抽 2 题：单选题检测理解，判断题检查易错点。章节测试从每个小节随机抽题组卷。</p>
         </div>
 
         <div class="practice-shell">
@@ -89,12 +84,12 @@
                 经济法基础 <span>8 章</span>
               </button>
             </div>
-            <p class="practice-count" id="practiceCount">共 10 章 · 30 小节 · 60 题</p>
+            <p class="practice-count" id="practiceCount">共 10 章 · 30 小节 · 题库 120 题</p>
           </div>
           <div class="practice-list" id="practiceChapters" role="tabpanel" aria-labelledby="practice-tab-shiwu"></div>
           <div class="practice-note">
             <strong>说明</strong>
-            <span>小节题覆盖对应考点；章节测试为本章小节题合并，不重复另出题。所有题目均为原创练习。</span>
+            <span>小节题从本节题池随机抽取；章节测试在每个小节随机抽 1 道单选 + 1 道判断，因此每次进入题目组合可能不同。所有题目均为原创练习。</span>
           </div>
         </div>
       </div>
@@ -115,6 +110,8 @@
   <script src="assets/section-meta.js"></script>
   <script src="assets/section-bank-shiwu.js"></script>
   <script src="assets/section-bank-jingji.js"></script>
+  <script src="assets/section-extra-shiwu.js"></script>
+  <script src="assets/section-extra-jingji.js"></script>
   <script src="assets/practice.js"></script>
 </body>
 </html>

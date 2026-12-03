@@ -1,10 +1,15 @@
 (function () {
   "use strict";
 
-  const EXAMS = window.MOCK_EXAMS;
+  const EXAMS = window.MOCK_EXAMS || {};
+  const QUICK_BANK = window.QUESTION_BANK || {};
+  const SECTION_BANK = window.SECTION_BANK || {};
+  const SECTION_EXTRA = window.SECTION_EXTRA || {};
+  const RANDOM_CASES = window.RANDOM_CASES || {};
   const params = new URLSearchParams(window.location.search);
   const subject = (params.get("subject") || "shiwu").toLowerCase() === "jingji" ? "jingji" : "shiwu";
-  const exam = EXAMS && EXAMS[subject];
+  const requestedMode = (params.get("mode") || "random").toLowerCase();
+  const fixedExam = EXAMS[subject];
 
   const TYPE_LABEL = {
     single: "单项选择题",
@@ -59,6 +64,157 @@
     sideScore: document.getElementById("examSideScore"),
     sideScoreValue: document.getElementById("examSideScoreValue")
   };
+
+  function shuffle(items) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = temp;
+    }
+    return copy;
+  }
+
+  function collectQuestionPools(subjectKey) {
+    const pools = { single: [], multi: [], judge: [] };
+    const seenStems = new Set();
+
+    function addQuestions(questions, source) {
+      (questions || []).forEach(function (question) {
+        if (!question || ["single", "multi", "judge"].indexOf(question.type) === -1) return;
+        const stem = String(question.stem || "").trim();
+        if (!stem || seenStems.has(stem)) return;
+        seenStems.add(stem);
+        pools[question.type].push(Object.assign({}, question, {
+          points: question.type === "judge" ? 1 : 2,
+          section: question.section || source
+        }));
+      });
+    }
+
+    function addSectionBank(bank, source) {
+      if (!bank) return;
+      Object.keys(bank).forEach(function (chapterNo) {
+        Object.keys(bank[chapterNo]).forEach(function (sectionNo) {
+          addQuestions(bank[chapterNo][sectionNo].questions, source);
+        });
+      });
+    }
+
+    const quick = QUICK_BANK[subjectKey];
+    if (quick) addQuestions(quick.questions, "专项题库");
+    addSectionBank(SECTION_BANK[subjectKey], "分章题库");
+    addSectionBank(SECTION_EXTRA[subjectKey], "分章题库");
+    if (fixedExam) {
+      addQuestions(fixedExam.questions.filter(function (question) {
+        return question.type !== "indefinite";
+      }), "全真题库");
+    }
+
+    return pools;
+  }
+
+  function collectIndefiniteCases(subjectKey) {
+    const cases = [];
+    const seen = new Set();
+
+    if (fixedExam) {
+      const fixedCases = {};
+      (fixedExam.questions || []).filter(function (question) {
+        return question.type === "indefinite";
+      }).forEach(function (question) {
+        if (!fixedCases[question.caseId]) {
+          fixedCases[question.caseId] = {
+            caseId: question.caseId,
+            caseTitle: question.caseTitle || "不定项案例",
+            caseMaterial: question.caseMaterial || "",
+            questions: []
+          };
+        }
+        if (question.caseTitle) fixedCases[question.caseId].caseTitle = question.caseTitle;
+        if (question.caseMaterial) fixedCases[question.caseId].caseMaterial = question.caseMaterial;
+        fixedCases[question.caseId].questions.push(question);
+      });
+      Object.keys(fixedCases).forEach(function (caseId) {
+        if (!seen.has(caseId)) {
+          seen.add(caseId);
+          cases.push(fixedCases[caseId]);
+        }
+      });
+    }
+
+    (RANDOM_CASES[subjectKey] || []).forEach(function (item) {
+      if (!item || !item.caseId || seen.has(item.caseId)) return;
+      seen.add(item.caseId);
+      cases.push(item);
+    });
+
+    return cases.filter(function (item) {
+      return item.caseMaterial && Array.isArray(item.questions) && item.questions.length;
+    });
+  }
+
+  function buildRandomExam(subjectKey) {
+    const config = subjectKey === "jingji"
+      ? { name: "经济法基础", duration: 75, single: 23, multi: 10, judge: 10, cases: 3, caseSize: 4 }
+      : { name: "初级会计实务", duration: 105, single: 20, multi: 10, judge: 10, cases: 3, caseSize: 5 };
+
+    const pools = collectQuestionPools(subjectKey);
+    if (pools.single.length < config.single ||
+        pools.multi.length < config.multi ||
+        pools.judge.length < config.judge) {
+      return null;
+    }
+
+    const cases = collectIndefiniteCases(subjectKey).filter(function (item) {
+      return item.questions.length === config.caseSize;
+    });
+    if (cases.length < config.cases) return null;
+
+    const selectedCases = shuffle(cases).slice(0, config.cases);
+    const indefinite = [];
+    selectedCases.forEach(function (item) {
+      item.questions.forEach(function (question) {
+        indefinite.push(Object.assign({}, question, {
+          type: "indefinite",
+          points: 2,
+          caseId: item.caseId,
+          caseTitle: item.caseTitle,
+          caseMaterial: item.caseMaterial,
+          section: question.section || "不定项案例"
+        }));
+      });
+    });
+
+    const questions = shuffle(pools.single).slice(0, config.single)
+      .concat(shuffle(pools.multi).slice(0, config.multi))
+      .concat(shuffle(pools.judge).slice(0, config.judge))
+      .concat(indefinite);
+
+    const totalPoints = questions.reduce(function (sum, question) {
+      return sum + (Number(question.points) || 0);
+    }, 0);
+
+    if (questions.length !== 55 || totalPoints !== 100) return null;
+
+    return {
+      key: subjectKey,
+      name: config.name,
+      duration: config.duration,
+      totalScore: 100,
+      isRandom: true,
+      questions: questions,
+      poolStats: {
+        single: pools.single.length,
+        multi: pools.multi.length,
+        judge: pools.judge.length,
+        cases: cases.length
+      }
+    };
+  }
+
+  let exam = requestedMode === "fixed" ? fixedExam : (buildRandomExam(subject) || fixedExam);
 
   if (!exam || !Array.isArray(exam.questions) || !exam.questions.length) {
     if (el.introTitle) el.introTitle.textContent = "试卷加载失败";
@@ -149,20 +305,28 @@
     }, 0);
 
     document.title = exam.name + " · 实战演练 · 初级会计考点通关";
-    if (el.subjectLabel) el.subjectLabel.textContent = exam.name + " · 全真模拟";
-    if (el.introTitle) el.introTitle.textContent = "《" + exam.name + "》全真模拟卷";
+    if (el.subjectLabel) {
+      el.subjectLabel.textContent = exam.name + " · " + (exam.isRandom ? "随机模拟" : "全真模拟");
+    }
+    if (el.introTitle) {
+      el.introTitle.textContent = "《" + exam.name + "》" + (exam.isRandom ? "随机模拟卷" : "全真模拟卷");
+    }
     if (el.introDesc) {
-      el.introDesc.textContent = "参照最近年度公开机考题型结构组卷，共 " + total + " 道题、满分 " + totalScore + " 分。开始考试后倒计时 " + exam.duration + " 分钟，交卷后显示成绩与逐题解析。本卷为原创仿真试卷，不是官方真题。";
+      el.introDesc.textContent = exam.isRandom
+        ? "本次从题库中按官方题型结构随机抽取 " + total + " 道题，满分 " + totalScore + " 分。开始考试后倒计时 " + exam.duration + " 分钟；重新进入或重做会重新抽题。本卷为原创仿真练习，不是官方真题。"
+        : "参照最近年度公开机考题型结构组卷，共 " + total + " 道题、满分 " + totalScore + " 分。开始考试后倒计时 " + exam.duration + " 分钟，交卷后显示成绩与逐题解析。本卷为原创仿真试卷，不是官方真题。";
     }
     if (el.durationLabel) el.durationLabel.textContent = exam.duration + " 分钟";
     if (el.introMeta) {
-      el.introMeta.innerHTML = [
+      const metaItems = [
         total + " 道题",
         "满分 " + totalScore + " 分",
         "60 分及格",
         "倒计时 " + exam.duration + " 分钟",
         "交卷后看解析"
-      ].map(function (item) { return "<li>" + item + "</li>"; }).join("");
+      ];
+      if (exam.isRandom) metaItems.splice(1, 0, "每次随机组卷");
+      el.introMeta.innerHTML = metaItems.map(function (item) { return "<li>" + item + "</li>"; }).join("");
     }
     if (el.briefList) {
       el.briefList.innerHTML = TYPE_ORDER.map(function (type) {

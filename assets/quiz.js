@@ -5,6 +5,7 @@
   const DATA = window.KNOWLEDGE || {};
   const SECTION_META = window.SECTION_META || {};
   const SECTION_BANK = window.SECTION_BANK || {};
+  const SECTION_EXTRA = window.SECTION_EXTRA || {};
   if (!BANK || !BANK.shiwu || !BANK.jingji) {
     const desc = document.getElementById("quizDesc");
     if (desc) desc.textContent = "题库加载失败，请刷新页面后重试。";
@@ -13,7 +14,7 @@
 
   const params = new URLSearchParams(window.location.search);
   const subjectParam = (params.get("subject") || "shiwu").toLowerCase();
-  const kindParam = (params.get("mode") || "quick").toLowerCase();
+  const kindParam = (params.get("mode") || "").toLowerCase();
   const chapterParam = Number(params.get("chapter"));
   const sectionParam = Number(params.get("section"));
   const isPracticeDrill = (kindParam === "section" || kindParam === "chapter") &&
@@ -78,14 +79,58 @@
     return section ? section.title : "第 " + sectionNo + " 节";
   }
 
+  function shuffle(items) {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = temp;
+    }
+    return copy;
+  }
+
+  function getSectionPool(subject, chapterNo, sectionNo) {
+    const all = [];
+    const seen = new Set();
+    [SECTION_BANK, SECTION_EXTRA].forEach(function (bank) {
+      const chapterBank = bank[subject] && bank[subject][chapterNo];
+      const sectionBank = chapterBank && chapterBank[sectionNo];
+      if (!sectionBank || !Array.isArray(sectionBank.questions)) return;
+      sectionBank.questions.forEach(function (question) {
+        const key = String(question.stem || "").trim();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          all.push(question);
+        }
+      });
+    });
+    return all;
+  }
+
+  function pickSectionQuestions(subject, chapterNo, section) {
+    const pool = getSectionPool(subject, chapterNo, section.no);
+    const singles = shuffle(pool.filter(function (question) { return question.type === "single"; }));
+    const judges = shuffle(pool.filter(function (question) { return question.type === "judge"; }));
+    const picked = [];
+    if (singles[0]) picked.push(singles[0]);
+    if (judges[0]) picked.push(judges[0]);
+    if (!picked.length) picked.push.apply(picked, shuffle(pool).slice(0, 2));
+    return picked.map(function (question) {
+      return Object.assign({}, question, {
+        sourceKey: subject,
+        sourceLabel: "第 " + chapterNo + " 章",
+        sectionTitle: section.title
+      });
+    });
+  }
+
   function makePracticeQuiz(subject, chapterNo, sectionNo) {
-    const subjectBank = SECTION_BANK[subject];
-    const chapterBank = subjectBank && subjectBank[chapterNo];
     const chapterMeta = SECTION_META[subject] && SECTION_META[subject][chapterNo];
-    if (!chapterBank || !chapterMeta) return null;
+    if (!chapterMeta) return null;
 
     const availableSections = chapterMeta.sections.filter(function (section) {
-      return chapterBank[section.no] && Array.isArray(chapterBank[section.no].questions);
+      return getSectionPool(subject, chapterNo, section.no).length > 0;
     });
     const selectedSections = kindParam === "section"
       ? availableSections.filter(function (section) { return section.no === sectionNo; })
@@ -93,15 +138,15 @@
 
     if (!selectedSections.length) return null;
 
-    const questions = selectedSections.reduce(function (all, section) {
-      return all.concat(chapterBank[section.no].questions.map(function (question) {
-        return Object.assign({}, question, {
-          sourceKey: subject,
-          sourceLabel: "第 " + chapterNo + " 章",
-          sectionTitle: section.title
-        });
-      }));
-    }, []);
+    let questions = [];
+    if (kindParam === "section") {
+      questions = pickSectionQuestions(subject, chapterNo, selectedSections[0]);
+    } else {
+      selectedSections.forEach(function (section) {
+        questions = questions.concat(pickSectionQuestions(subject, chapterNo, section));
+      });
+      questions = shuffle(questions);
+    }
 
     if (!questions.length) return null;
 
@@ -113,7 +158,7 @@
         key: subject,
         eyebrow: "小节测试",
         title: BANK[subject].name + " · 第 " + chapterNo + " 章 " + onlySection.title,
-        description: "第 " + chapterNo + " 章 " + chapterName + "。本节共 " + questions.length + " 题，覆盖对应考点，交卷后可查看逐题解析。",
+        description: "第 " + chapterNo + " 章 " + chapterName + "。本节从题库随机抽取 " + questions.length + " 题（单选 + 判断），交卷后可查看逐题解析。",
         minutes: 6,
         questions: questions,
         scoreMode: "raw",
@@ -127,7 +172,7 @@
       key: subject,
       eyebrow: "章节测试",
       title: BANK[subject].name + " · 第 " + chapterNo + " 章 " + chapterName,
-      description: "本章共 " + selectedSections.length + " 个小节、" + questions.length + " 道题，建议先完成小节练习，再做整章测试。",
+      description: "本章共 " + selectedSections.length + " 个小节。每个小节随机抽取 1 道单选 + 1 道判断，共 " + questions.length + " 题。",
       minutes: 12,
       questions: questions,
       scoreMode: "raw",
@@ -136,52 +181,15 @@
     };
   }
 
-  let quiz = isPracticeDrill ? makePracticeQuiz(subjectParam, chapterParam, sectionParam) : null;
+  if (!isPracticeDrill) {
+    window.location.replace(subjectParam === "all" ? "mock.html" : "exam.html?subject=" + (subjectParam === "jingji" ? "jingji" : "shiwu"));
+    return;
+  }
 
+  const quiz = makePracticeQuiz(subjectParam, chapterParam, sectionParam);
   if (!quiz) {
-    const quickMode = subjectParam === "all" ? "all" : (subjectParam === "jingji" ? "jingji" : "shiwu");
-    if (quickMode === "all") {
-      const shiwuQuestions = BANK.shiwu.questions.map(function (question) {
-        return Object.assign({}, question, { sourceKey: "shiwu", sourceLabel: "实务" });
-      });
-      const jingjiQuestions = BANK.jingji.questions.map(function (question) {
-        return Object.assign({}, question, { sourceKey: "jingji", sourceLabel: "经济法" });
-      });
-      const mixed = [];
-      const max = Math.max(shiwuQuestions.length, jingjiQuestions.length);
-      for (let i = 0; i < max; i += 1) {
-        if (shiwuQuestions[i]) mixed.push(shiwuQuestions[i]);
-        if (jingjiQuestions[i]) mixed.push(jingjiQuestions[i]);
-      }
-      quiz = {
-        kind: "quick",
-        key: "all",
-        eyebrow: "综合模拟",
-        title: "初级会计 · 两科综合模拟",
-        description: "40 道两科混合客观题，覆盖《初级会计实务》与《经济法基础》核心章节，适合整体检验掌握程度。",
-        minutes: 45,
-        questions: mixed,
-        scoreMode: "normalized",
-        backHref: "index.html#tests",
-        backText: "返回测试入口"
-      };
-    } else {
-      const subject = BANK[quickMode];
-      quiz = {
-        kind: "quick",
-        key: quickMode,
-        eyebrow: "专项测试",
-        title: subject.name + " · 专项测试",
-        description: subject.description,
-        minutes: subject.recommendedMinutes,
-        questions: subject.questions.map(function (question) {
-          return Object.assign({}, question, { sourceKey: quickMode });
-        }),
-        scoreMode: "normalized",
-        backHref: "index.html#tests",
-        backText: "返回测试入口"
-      };
-    }
+    window.location.replace("practice.html");
+    return;
   }
 
   const total = quiz.questions.length;

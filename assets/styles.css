@@ -1628,7 +1628,7 @@ body.modal-open {
 
 .quick-test-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
   margin-bottom: 52px;
 }
@@ -3946,7 +3946,7 @@ body.is-submitted.quiz-page {
   }
 
   .quick-test-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 40px;
   }
 
