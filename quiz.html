@@ -23,7 +23,8 @@
         <a href="index.html#subjects">两科概览</a>
         <a href="index.html#notes">知识总结</a>
         <a href="index.html#quick">考前速记</a>
-        <a class="nav-cta" href="quiz.html?subject=shiwu" aria-current="page">试题测试</a>
+        <a href="practice.html">分章题库</a>
+        <a class="nav-cta" href="mock.html">实战演练</a>
       </nav>
     </div>
   </header>
@@ -31,9 +32,9 @@
   <main id="main">
     <section class="quiz-hero">
       <div class="container quiz-hero-inner">
-        <a class="back-link" href="index.html#tests">
+        <a class="back-link" id="backLink" href="index.html#tests">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-          返回测试入口
+          <span id="backLinkText">返回测试入口</span>
         </a>
         <p class="eyebrow" id="quizEyebrow">专项测试</p>
         <h1 id="quizTitle">初级会计实务 · 专项测试</h1>
@@ -143,6 +144,10 @@
     <button class="btn btn-primary" id="mobileSubmit" type="button">交卷</button>
   </div>
 
+  <script src="assets/knowledge.js"></script>
+  <script src="assets/section-meta.js"></script>
+  <script src="assets/section-bank-shiwu.js"></script>
+  <script src="assets/section-bank-jingji.js"></script>
   <script src="assets/questions.js"></script>
   <script src="assets/quiz.js"></script>
 </body>

@@ -2,6 +2,9 @@
   "use strict";
 
   const BANK = window.QUESTION_BANK;
+  const DATA = window.KNOWLEDGE || {};
+  const SECTION_META = window.SECTION_META || {};
+  const SECTION_BANK = window.SECTION_BANK || {};
   if (!BANK || !BANK.shiwu || !BANK.jingji) {
     const desc = document.getElementById("quizDesc");
     if (desc) desc.textContent = "题库加载失败，请刷新页面后重试。";
@@ -9,8 +12,12 @@
   }
 
   const params = new URLSearchParams(window.location.search);
-  let mode = (params.get("subject") || "shiwu").toLowerCase();
-  if (mode !== "shiwu" && mode !== "jingji" && mode !== "all") mode = "shiwu";
+  const subjectParam = (params.get("subject") || "shiwu").toLowerCase();
+  const kindParam = (params.get("mode") || "quick").toLowerCase();
+  const chapterParam = Number(params.get("chapter"));
+  const sectionParam = Number(params.get("section"));
+  const isPracticeDrill = (kindParam === "section" || kindParam === "chapter") &&
+    (subjectParam === "shiwu" || subjectParam === "jingji");
 
   const TYPE_LABEL = {
     single: "单选题",
@@ -26,6 +33,8 @@
     desc: document.getElementById("quizDesc"),
     meta: document.getElementById("quizMeta"),
     switch: document.getElementById("quizSwitch"),
+    backLink: document.getElementById("backLink"),
+    backLinkText: document.getElementById("backLinkText"),
     list: document.getElementById("questionList"),
     answerGrid: document.getElementById("answerGrid"),
     answeredCount: document.getElementById("answeredCount"),
@@ -51,45 +60,142 @@
     quizEnd: document.querySelector(".quiz-end p")
   };
 
-  let quiz;
-  if (mode === "all") {
-    const shiwuQuestions = BANK.shiwu.questions.map(function (question) {
-      return Object.assign({}, question, { source: "shiwu" });
+  function chapterTitle(subject, chapterNo) {
+    const subjectData = DATA[subject];
+    if (!subjectData) return "第 " + chapterNo + " 章";
+    const chapter = subjectData.chapters.find(function (item) {
+      return item.no === chapterNo;
     });
-    const jingjiQuestions = BANK.jingji.questions.map(function (question) {
-      return Object.assign({}, question, { source: "jingji" });
+    return chapter ? chapter.title : "第 " + chapterNo + " 章";
+  }
+
+  function sectionTitle(subject, chapterNo, sectionNo) {
+    const chapterMeta = SECTION_META[subject] && SECTION_META[subject][chapterNo];
+    if (!chapterMeta) return "第 " + sectionNo + " 节";
+    const section = chapterMeta.sections.find(function (item) {
+      return item.no === sectionNo;
     });
-    const mixed = [];
-    const max = Math.max(shiwuQuestions.length, jingjiQuestions.length);
-    for (let i = 0; i < max; i += 1) {
-      if (shiwuQuestions[i]) mixed.push(shiwuQuestions[i]);
-      if (jingjiQuestions[i]) mixed.push(jingjiQuestions[i]);
+    return section ? section.title : "第 " + sectionNo + " 节";
+  }
+
+  function makePracticeQuiz(subject, chapterNo, sectionNo) {
+    const subjectBank = SECTION_BANK[subject];
+    const chapterBank = subjectBank && subjectBank[chapterNo];
+    const chapterMeta = SECTION_META[subject] && SECTION_META[subject][chapterNo];
+    if (!chapterBank || !chapterMeta) return null;
+
+    const availableSections = chapterMeta.sections.filter(function (section) {
+      return chapterBank[section.no] && Array.isArray(chapterBank[section.no].questions);
+    });
+    const selectedSections = kindParam === "section"
+      ? availableSections.filter(function (section) { return section.no === sectionNo; })
+      : availableSections;
+
+    if (!selectedSections.length) return null;
+
+    const questions = selectedSections.reduce(function (all, section) {
+      return all.concat(chapterBank[section.no].questions.map(function (question) {
+        return Object.assign({}, question, {
+          sourceKey: subject,
+          sourceLabel: "第 " + chapterNo + " 章",
+          sectionTitle: section.title
+        });
+      }));
+    }, []);
+
+    if (!questions.length) return null;
+
+    const chapterName = chapterTitle(subject, chapterNo);
+    if (kindParam === "section") {
+      const onlySection = selectedSections[0];
+      return {
+        kind: "section",
+        key: subject,
+        eyebrow: "小节测试",
+        title: BANK[subject].name + " · 第 " + chapterNo + " 章 " + onlySection.title,
+        description: "第 " + chapterNo + " 章 " + chapterName + "。本节共 " + questions.length + " 题，覆盖对应考点，交卷后可查看逐题解析。",
+        minutes: 6,
+        questions: questions,
+        scoreMode: "raw",
+        backHref: "practice.html",
+        backText: "返回分章题库"
+      };
     }
-    quiz = {
-      key: "all",
-      eyebrow: "综合模拟",
-      title: "初级会计 · 两科综合模拟",
-      description: "40 道两科混合客观题，覆盖《初级会计实务》与《经济法基础》核心章节，适合整体检验掌握程度。",
-      minutes: 45,
-      questions: mixed
-    };
-  } else {
-    const subject = BANK[mode];
-    quiz = {
-      key: mode,
-      eyebrow: "专项测试",
-      title: subject.name + " · 专项测试",
-      description: subject.description,
-      minutes: subject.recommendedMinutes,
-      questions: subject.questions.map(function (question) {
-        return Object.assign({}, question, { source: mode });
-      })
+
+    return {
+      kind: "chapter",
+      key: subject,
+      eyebrow: "章节测试",
+      title: BANK[subject].name + " · 第 " + chapterNo + " 章 " + chapterName,
+      description: "本章共 " + selectedSections.length + " 个小节、" + questions.length + " 道题，建议先完成小节练习，再做整章测试。",
+      minutes: 12,
+      questions: questions,
+      scoreMode: "raw",
+      backHref: "practice.html",
+      backText: "返回分章题库"
     };
   }
 
-  const questions = quiz.questions;
-  const total = questions.length;
-  const pointsPer = 100 / total;
+  let quiz = isPracticeDrill ? makePracticeQuiz(subjectParam, chapterParam, sectionParam) : null;
+
+  if (!quiz) {
+    const quickMode = subjectParam === "all" ? "all" : (subjectParam === "jingji" ? "jingji" : "shiwu");
+    if (quickMode === "all") {
+      const shiwuQuestions = BANK.shiwu.questions.map(function (question) {
+        return Object.assign({}, question, { sourceKey: "shiwu", sourceLabel: "实务" });
+      });
+      const jingjiQuestions = BANK.jingji.questions.map(function (question) {
+        return Object.assign({}, question, { sourceKey: "jingji", sourceLabel: "经济法" });
+      });
+      const mixed = [];
+      const max = Math.max(shiwuQuestions.length, jingjiQuestions.length);
+      for (let i = 0; i < max; i += 1) {
+        if (shiwuQuestions[i]) mixed.push(shiwuQuestions[i]);
+        if (jingjiQuestions[i]) mixed.push(jingjiQuestions[i]);
+      }
+      quiz = {
+        kind: "quick",
+        key: "all",
+        eyebrow: "综合模拟",
+        title: "初级会计 · 两科综合模拟",
+        description: "40 道两科混合客观题，覆盖《初级会计实务》与《经济法基础》核心章节，适合整体检验掌握程度。",
+        minutes: 45,
+        questions: mixed,
+        scoreMode: "normalized",
+        backHref: "index.html#tests",
+        backText: "返回测试入口"
+      };
+    } else {
+      const subject = BANK[quickMode];
+      quiz = {
+        kind: "quick",
+        key: quickMode,
+        eyebrow: "专项测试",
+        title: subject.name + " · 专项测试",
+        description: subject.description,
+        minutes: subject.recommendedMinutes,
+        questions: subject.questions.map(function (question) {
+          return Object.assign({}, question, { sourceKey: quickMode });
+        }),
+        scoreMode: "normalized",
+        backHref: "index.html#tests",
+        backText: "返回测试入口"
+      };
+    }
+  }
+
+  const total = quiz.questions.length;
+  const normalizedPoints = total ? 100 / total : 0;
+  const questions = quiz.questions.map(function (question) {
+    return Object.assign({}, question, {
+      scorePoints: quiz.scoreMode === "raw"
+        ? (Number(question.points) || 1)
+        : normalizedPoints
+    });
+  });
+  const rawTotal = questions.reduce(function (sum, question) {
+    return sum + question.scorePoints;
+  }, 0);
   const answers = questions.map(function () {
     return new Set();
   });
@@ -155,9 +261,14 @@
       }).join("");
     }
 
+    if (el.backLink) el.backLink.href = quiz.backHref;
+    if (el.backLinkText) el.backLinkText.textContent = quiz.backText;
+
     if (el.switch) {
+      const isQuick = quiz.kind === "quick";
+      el.switch.hidden = !isQuick;
       el.switch.querySelectorAll("a").forEach(function (link) {
-        const isActive = link.dataset.subject === quiz.key;
+        const isActive = isQuick && link.dataset.subject === quiz.key;
         link.classList.toggle("is-active", isActive);
         if (isActive) {
           link.setAttribute("aria-current", "page");
@@ -176,10 +287,10 @@
     if (!el.list) return;
 
     el.list.innerHTML = questions.map(function (question, index) {
-      const sourceBadge = quiz.key === "all"
+      const sourceBadge = question.sourceLabel
         ? '<span class="source-badge ' +
-            (question.source === "shiwu" ? "is-shiwu" : "is-jingji") + '">' +
-            (question.source === "shiwu" ? "实务" : "经济法") +
+            (question.sourceKey === "jingji" ? "is-jingji" : "is-shiwu") + '">' +
+            escapeHtml(question.sourceLabel) +
           "</span>"
         : "";
 
@@ -200,7 +311,7 @@
             '<span class="q-no">' + pad(index + 1) + "</span>" +
             sourceBadge +
             '<span class="type-badge type-' + question.type + '">' + TYPE_LABEL[question.type] + "</span>" +
-            '<span class="q-points">' + formatPoints(pointsPer) + "</span>" +
+            '<span class="q-points">' + formatPoints(question.scorePoints) + "</span>" +
           "</div>" +
           '<h2 class="question-stem" id="stem-' + index + '">' + escapeHtml(question.stem) + "</h2>" +
           '<div class="options" role="group" aria-labelledby="stem-' + index + '">' + options + "</div>" +
@@ -386,7 +497,8 @@
       if (isCorrect) typeStats[question.type].correct += 1;
       return {
         correct: isCorrect,
-        answered: answers[index].size > 0
+        answered: answers[index].size > 0,
+        points: question.scorePoints
       };
     });
 
@@ -397,8 +509,11 @@
       return result.answered && !result.correct;
     }).length;
     const notAnswered = total - correct - wrong;
-    const score = Math.round(correct * pointsPer * 10) / 10;
-    const accuracy = Math.round((correct / total) * 1000) / 10;
+    const earned = questionResults.reduce(function (sum, result) {
+      return sum + (result.correct ? result.points : 0);
+    }, 0);
+    const score = rawTotal ? Math.round((earned / rawTotal) * 1000) / 10 : 0;
+    const accuracy = total ? Math.round((correct / total) * 1000) / 10 : 0;
 
     questions.forEach(function (_, index) {
       markQuestion(index, questionResults[index]);

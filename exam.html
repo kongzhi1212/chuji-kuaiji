@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="初级会计实战演练机考模拟：按官方题型结构组卷，55题、100分，含单选、多选、判断、不定项选择题，倒计时交卷并逐题解析。">
+  <title>实战演练 · 初级会计考点通关</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="exam-page">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="exam-topbar">
+    <div class="container exam-topbar-inner">
+      <a class="brand exam-brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">初</span>
+        <span class="brand-text">
+          <strong>初级会计</strong>
+          <small>实战演练</small>
+        </span>
+      </a>
+      <div class="exam-top-center">
+        <span id="examSubjectLabel">正在加载</span>
+        <span class="exam-timer" id="examTimer">--:--</span>
+      </div>
+      <button class="btn btn-light btn-small" id="topSubmitBtn" type="button" disabled>交卷</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="exam-intro" id="examIntro">
+      <div class="container exam-intro-grid">
+        <div>
+          <p class="eyebrow">实战演练 · 全真结构</p>
+          <h1 id="examIntroTitle">正在加载试卷……</h1>
+          <p class="hero-lead" id="examIntroDesc"></p>
+          <ul class="quiz-meta" id="examIntroMeta"></ul>
+          <div class="exam-intro-actions">
+            <button class="btn btn-light" id="startExamBtn" type="button">开始考试
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+            <a class="btn btn-ghost-light" href="mock.html">返回实战演练</a>
+          </div>
+        </div>
+        <aside class="exam-brief">
+          <div class="exam-brief-head">
+            <span>试卷结构</span>
+            <span id="examDurationLabel">-- 分钟</span>
+          </div>
+          <dl class="exam-brief-list" id="examBriefList"></dl>
+          <div class="exam-brief-total">
+            <span>合计</span>
+            <strong id="examBriefTotal">55 题 · 100 分</strong>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="exam-stage" id="examStage" hidden>
+      <div class="container exam-layout">
+        <div class="exam-content">
+          <div class="exam-instructions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <span>点击选项作答，可随时修改。多选、不定项选择题少选且无错选，按正确选项比例折算；错选、不选不得分。交卷后显示分数和逐题解析。</span>
+          </div>
+
+          <section class="result-panel" id="examResultPanel" hidden aria-labelledby="examResultTitle">
+            <div class="result-score">
+              <span class="result-score-label">本次得分</span>
+              <div class="score-ring" id="examScoreRing" style="--score: 0">
+                <strong id="examScoreValue">0</strong>
+                <span>满分 100</span>
+              </div>
+              <span class="score-verdict" id="examScoreVerdict">待交卷</span>
+            </div>
+            <div class="result-detail">
+              <div class="result-detail-top">
+                <div>
+                  <h2 id="examResultTitle">本次成绩</h2>
+                  <p id="examResultSummary">完成后可查看得分与逐题解析。</p>
+                </div>
+                <div class="result-actions">
+                  <button class="btn btn-outline btn-small" type="button" data-action="exam-review">查看解析</button>
+                  <a class="btn btn-outline btn-small" href="mock.html">返回实战演练</a>
+                  <button class="btn btn-primary btn-small" type="button" data-action="exam-retry">再做一次</button>
+                </div>
+              </div>
+              <div class="result-stats">
+                <div class="result-stat"><span>全对</span><strong id="examCorrectCount">0 <small>题</small></strong></div>
+                <div class="result-stat"><span>部分得分</span><strong id="examPartialCount">0 <small>题</small></strong></div>
+                <div class="result-stat"><span>错误</span><strong id="examWrongCount">0 <small>题</small></strong></div>
+                <div class="result-stat"><span>未作答</span><strong id="examUnansweredCount">0 <small>题</small></strong></div>
+              </div>
+              <div class="result-breakdown" id="examResultBreakdown" aria-label="分题型得分"></div>
+            </div>
+          </section>
+
+          <div id="examQuestionList"></div>
+          <div class="quiz-end"><p>交卷后可停留在本页查看每道题的正确选项、得分和考点解析。</p></div>
+        </div>
+
+        <aside class="exam-sidebar" aria-label="答题卡与交卷">
+          <div class="answer-card">
+            <div class="answer-head">
+              <h2>答题卡</h2>
+              <p class="answer-count"><b id="examAnsweredCount">0</b>/<span id="examTotalCount">55</span> 已答</p>
+            </div>
+            <div class="exam-type-nav" id="examTypeNav"></div>
+            <div class="answer-grid exam-answer-grid" id="examAnswerGrid"></div>
+            <div class="legend" aria-label="答题卡图例">
+              <span><i class="lg-answered"></i>已答</span>
+              <span><i class="lg-correct"></i>全对</span>
+              <span><i class="lg-partial"></i>部分</span>
+              <span><i class="lg-wrong"></i>错误</span>
+              <span><i class="lg-unanswered"></i>未答</span>
+            </div>
+            <div class="side-score" id="examSideScore">
+              <span>本次得分</span>
+              <strong id="examSideScoreValue">0</strong>
+            </div>
+            <button class="btn btn-primary" id="submitExamBtn" type="button" disabled>交卷并查看解析</button>
+            <button class="btn btn-outline" id="retryExamBtn" type="button" data-action="exam-retry" hidden>重新作答</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div class="mobile-bar exam-mobile-bar" id="examMobileBar" hidden>
+    <p>已答 <b id="examMobileAnswered">0</b>/<span id="examMobileTotal">55</span></p>
+    <button class="btn btn-primary" id="examMobileSubmit" type="button">交卷</button>
+  </div>
+
+  <script src="assets/mock-shiwu.js"></script>
+  <script src="assets/mock-jingji.js"></script>
+  <script src="assets/exam.js"></script>
+</body>
+</html>
