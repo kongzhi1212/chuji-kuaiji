@@ -7,6 +7,7 @@
   const SECTION_EXTRA = window.SECTION_EXTRA || {};
   const RANDOM_CASES = window.RANDOM_CASES || {};
   const HISTORY = window.QuizHistory;
+  const WRONG_STORE = window.WrongBook;
   const params = new URLSearchParams(window.location.search);
   const subject = (params.get("subject") || "shiwu").toLowerCase() === "jingji" ? "jingji" : "shiwu";
   const requestedMode = (params.get("mode") || "random").toLowerCase();
@@ -716,6 +717,36 @@
     }
     if (el.sideScore) el.sideScore.classList.add("is-visible");
     if (el.sideScoreValue) el.sideScoreValue.textContent = formatNumber(score);
+
+    if (WRONG_STORE) {
+      questionResults.forEach(function (result, index) {
+        if (result.status !== "wrong" && result.status !== "partial") return;
+        const question = questions[index];
+        WRONG_STORE.add({
+          subject: exam.key,
+          subjectName: exam.name,
+          question: {
+            id: question.id,
+            type: question.type,
+            stem: question.stem,
+            options: question.options,
+            answer: question.answer,
+            analysis: question.analysis,
+            point: question.point,
+            points: question.points,
+            section: question.section || "",
+            caseTitle: question.caseTitle || "",
+            caseMaterial: question.caseMaterial || ""
+          },
+          selected: Array.from(answers[index]),
+          status: result.status,
+          score: result.score,
+          points: question.points,
+          mode: exam.isRandom ? "official-random" : "official-fixed",
+          title: exam.name + (exam.isRandom ? " · 随机模拟卷" : " · 全真模拟卷")
+        });
+      });
+    }
 
     if (HISTORY && typeof HISTORY.add === "function") {
       const saved = HISTORY.add({

@@ -67,6 +67,7 @@
   function modeInfo(record) {
     if (record.mode === "section") return { label: "小节练习", className: "mode-section" };
     if (record.mode === "chapter") return { label: "章节测试", className: "mode-chapter" };
+    if (record.mode === "wrong") return { label: "错题重练", className: "mode-wrong" };
     if (record.mode === "official-random") return { label: "随机实战", className: "mode-official" };
     if (record.mode === "official-fixed") return { label: "实战演练", className: "mode-official" };
     return { label: record.modeLabel || "练习", className: "mode-section" };

@@ -8,6 +8,7 @@
   const SECTION_EXTRA = window.SECTION_EXTRA || {};
   const CHAPTER_MULTI = window.CHAPTER_MULTI || {};
   const HISTORY = window.QuizHistory;
+  const WRONG_STORE = window.WrongBook;
   const startedAt = Date.now();
   if (!BANK || !BANK.shiwu || !BANK.jingji) {
     const desc = document.getElementById("quizDesc");
@@ -22,14 +23,17 @@
   const sectionParam = Number(params.get("section"));
   const isPracticeDrill = (kindParam === "section" || kindParam === "chapter") &&
     (subjectParam === "shiwu" || subjectParam === "jingji");
+  const isWrongDrill = kindParam === "wrong" &&
+    (subjectParam === "shiwu" || subjectParam === "jingji");
 
   const TYPE_LABEL = {
     single: "单选题",
     multi: "多选题",
-    judge: "判断题"
+    judge: "判断题",
+    indefinite: "不定项选择题"
   };
 
-  const TYPE_ORDER = ["single", "multi", "judge"];
+  const TYPE_ORDER = ["single", "multi", "judge", "indefinite"];
 
   const el = {
     eyebrow: document.getElementById("quizEyebrow"),
@@ -194,14 +198,50 @@
     };
   }
 
-  if (!isPracticeDrill) {
+  function makeWrongQuiz(subject) {
+    if (!WRONG_STORE) return null;
+    const entries = WRONG_STORE.load().filter(function (entry) {
+      return entry.subject === subject && !entry.mastered;
+    });
+    if (!entries.length) return null;
+
+    const selected = shuffle(entries).slice(0, 20);
+    const questions = selected.map(function (entry) {
+      const question = entry.question;
+      const points = Number(question.points) || (question.type === "judge" ? 1 : 2);
+      return Object.assign({}, question, {
+        points: points,
+        scorePoints: points,
+        sourceKey: subject,
+        sourceLabel: "错题本",
+        sectionTitle: question.section || entry.subjectName,
+        caseTitle: question.caseTitle || "",
+        caseMaterial: question.caseMaterial || ""
+      });
+    });
+
+    return {
+      kind: "wrong",
+      key: subject,
+      eyebrow: "错题重练",
+      title: BANK[subject].name + " · 错题重练",
+      description: "从错题本待复习题中随机抽取 " + questions.length + " 题。完全答对后自动标记为已掌握，少选或错选会继续保留。",
+      minutes: 20,
+      questions: questions,
+      scoreMode: "raw",
+      backHref: "wrong.html",
+      backText: "返回错题本"
+    };
+  }
+
+  if (!isPracticeDrill && !isWrongDrill) {
     window.location.replace(subjectParam === "all" ? "mock.html" : "exam.html?subject=" + (subjectParam === "jingji" ? "jingji" : "shiwu"));
     return;
   }
 
-  const quiz = makePracticeQuiz(subjectParam, chapterParam, sectionParam);
+  const quiz = isWrongDrill ? makeWrongQuiz(subjectParam) : makePracticeQuiz(subjectParam, chapterParam, sectionParam);
   if (!quiz) {
-    window.location.replace("practice.html");
+    window.location.replace(isWrongDrill ? "wrong.html" : "practice.html");
     return;
   }
 
@@ -326,7 +366,14 @@
         );
       }).join("");
 
+      const caseHtml = question.caseMaterial
+        ? '<div class="exam-case"><div class="exam-case-head"><span>案例材料</span><h3>' +
+            escapeHtml(question.caseTitle || "不定项案例") + "</h3></div><p>" +
+            escapeHtml(question.caseMaterial) + "</p></div>"
+        : "";
+
       return (
+        caseHtml +
         '<article class="question" id="q-' + (index + 1) + '" data-index="' + index + '" tabindex="-1" aria-labelledby="stem-' + index + '">' +
           '<div class="question-head">' +
             '<span class="q-no">' + pad(index + 1) + "</span>" +
@@ -414,7 +461,7 @@
 
     const selection = answers[index];
 
-    if (question.type === "multi") {
+    if (question.type === "multi" || question.type === "indefinite") {
       if (selection.has(optionIndex)) {
         selection.delete(optionIndex);
       } else {
@@ -446,7 +493,7 @@
       return { status: "correct", score: points, answered: true, points: points };
     }
 
-    if (question.type === "multi") {
+    if (question.type === "multi" || question.type === "indefinite") {
       const raw = points * selection.size / question.answer.length;
       const partial = Math.floor(raw * 2) / 2;
       return {
@@ -549,7 +596,8 @@
     const typeStats = {
       single: { count: 0, score: 0, max: 0 },
       multi: { count: 0, score: 0, max: 0 },
-      judge: { count: 0, score: 0, max: 0 }
+      judge: { count: 0, score: 0, max: 0 },
+      indefinite: { count: 0, score: 0, max: 0 }
     };
 
     questionResults = questions.map(function (question, index) {
@@ -605,6 +653,42 @@
     if (el.resultBreakdown) el.resultBreakdown.innerHTML = buildBreakdown(typeStats);
     if (el.sideScore) el.sideScore.classList.add("is-visible");
     if (el.sideScoreValue) el.sideScoreValue.textContent = formatNumber(score);
+
+    if (WRONG_STORE) {
+      questionResults.forEach(function (result, index) {
+        const question = questions[index];
+        const questionKey = quiz.key + ":" + (question.id || question.stem);
+        const status = result.status;
+        if (quiz.kind === "wrong" && status === "correct") {
+          WRONG_STORE.setMastered(questionKey, true);
+          return;
+        }
+        if (status !== "wrong" && status !== "partial") return;
+        WRONG_STORE.add({
+          subject: quiz.key,
+          subjectName: BANK[quiz.key] ? BANK[quiz.key].name : quiz.key,
+          question: {
+            id: question.id,
+            type: question.type,
+            stem: question.stem,
+            options: question.options,
+            answer: question.answer,
+            analysis: question.analysis,
+            point: question.point,
+            points: question.scorePoints,
+            section: question.sectionTitle || question.section || "",
+            caseTitle: question.caseTitle || "",
+            caseMaterial: question.caseMaterial || ""
+          },
+          selected: Array.from(answers[index]),
+          status: status,
+          score: result.score,
+          points: question.scorePoints,
+          mode: quiz.kind,
+          title: quiz.title
+        });
+      });
+    }
 
     if (HISTORY && typeof HISTORY.add === "function") {
       const saved = HISTORY.add({
