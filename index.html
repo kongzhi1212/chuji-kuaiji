@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="初级会计职称两科备考：初级会计实务、经济法基础高频考点总结与选择、判断题在线测试，交卷即时出分并查看考点解析。">
+  <meta name="description" content="初级会计职称两科备考：初级会计实务、经济法基础18章章节导读、90个考点教材原文回看，以及选择、判断题在线测试，交卷即时出分并查看解析。">
   <title>初级会计考点通关 · 两科知识总结与试题测试</title>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
@@ -44,9 +44,10 @@
           </div>
           <ul class="hero-points" aria-label="页面内容特点">
             <li>18 章核心考点</li>
-            <li>40 道精选客观题</li>
+            <li>90 个考点可查原文</li>
+            <li>40 道客观题</li>
             <li>交卷即时判分</li>
-            <li>每道题配考点解析</li>
+            <li>逐题考点解析</li>
           </ul>
         </div>
 
@@ -60,7 +61,7 @@
               <span class="path-no">01</span>
               <div>
                 <strong>知识总结</strong>
-                <p>两科分章梳理，先建立整体框架</p>
+                <p>分章导读 + 90 个考点原文回看</p>
               </div>
             </li>
             <li class="path-item">
@@ -157,7 +158,7 @@
             <p class="eyebrow">02 / 知识总结</p>
             <h2>两科 18 章，把考点串起来</h2>
           </div>
-          <p class="section-intro">标 ★ 的章节为高频重点。点击章节展开，先记结论，再回到题目里验证掌握程度。</p>
+          <p class="section-intro">标 ★ 的章节为高频重点。展开章节后，点击任一考点即可查看教材原文和考试提示。</p>
         </div>
 
         <div class="notes-shell">
@@ -171,7 +172,7 @@
               </button>
             </div>
             <div class="notes-tools">
-              <span class="notes-hint"><b>★</b> 高频重点 · 点击展开</span>
+              <span class="notes-hint"><b>★</b> 高频重点 · 点击考点看原文</span>
               <button class="btn btn-outline btn-small" id="toggleAllChapters" type="button" aria-controls="notesPanel" aria-expanded="false">全部展开</button>
             </div>
           </div>
@@ -260,11 +261,40 @@
         <span class="brand-mark" aria-hidden="true">初</span>
         <span>初级会计考点通关</span>
       </div>
-      <p class="footer-note">依据初级会计考试大纲与常见高频考点整理，仅供备考学习参考；试题为原创练习，不代表官方真题。</p>
+      <p class="footer-note">考点与教材原文口径依据考试大纲及通行教材整理，非逐字摘录；试题为原创练习，不代表官方真题。</p>
     </div>
   </footer>
 
+  <div class="reading-modal" id="readingModal" hidden>
+    <div class="reading-backdrop" data-close-reading></div>
+    <section class="reading-dialog" role="dialog" aria-modal="true" aria-labelledby="readingKicker readingTitle" aria-describedby="readingText">
+      <div class="reading-head">
+        <div>
+          <p class="reading-kicker" id="readingKicker">初级会计实务 · 第 1 章</p>
+          <h2 id="readingTitle">考点原文</h2>
+        </div>
+        <button class="reading-close" type="button" data-close-reading aria-label="关闭教材原文">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="reading-meta">
+        <span class="reading-label">教材原文</span>
+        <span class="reading-frequency" id="readingFrequency">高频考点</span>
+      </div>
+      <div class="reading-scroll">
+        <div class="reading-point" id="readingPoint"></div>
+        <div class="reading-copy" id="readingText"></div>
+        <div class="reading-tip" id="readingTip" hidden></div>
+      </div>
+      <div class="reading-foot">
+        <p>依据考试大纲与通行教材口径整理，非逐字摘录；如需逐字原文，请以正版教材为准。</p>
+        <button class="btn btn-primary btn-small" type="button" data-close-reading>关闭</button>
+      </div>
+    </section>
+  </div>
+
   <script src="assets/knowledge.js"></script>
+  <script src="assets/lecture.js"></script>
   <script src="assets/site.js"></script>
 </body>
 </html>
