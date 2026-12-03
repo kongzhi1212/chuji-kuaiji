@@ -6,6 +6,7 @@
   const SECTION_BANK = window.SECTION_BANK || {};
   const SECTION_EXTRA = window.SECTION_EXTRA || {};
   const RANDOM_CASES = window.RANDOM_CASES || {};
+  const HISTORY = window.QuizHistory;
   const params = new URLSearchParams(window.location.search);
   const subject = (params.get("subject") || "shiwu").toLowerCase() === "jingji" ? "jingji" : "shiwu";
   const requestedMode = (params.get("mode") || "random").toLowerCase();
@@ -245,6 +246,7 @@
   let submitted = false;
   let timerId = null;
   let endAt = 0;
+  let examStartedAt = 0;
   let questionResults = [];
 
   function escapeHtml(value) {
@@ -636,7 +638,8 @@
     if (el.submitBtn) el.submitBtn.disabled = false;
     document.body.classList.add("exam-started");
 
-    endAt = Date.now() + exam.duration * 60 * 1000;
+    examStartedAt = Date.now();
+    endAt = examStartedAt + exam.duration * 60 * 1000;
     updateTimer();
     timerId = window.setInterval(updateTimer, 1000);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -708,11 +711,36 @@
     if (el.unansweredCount) el.unansweredCount.innerHTML = notAnswered + " <small>题</small>";
     if (el.breakdown) {
       el.breakdown.innerHTML = TYPE_ORDER.map(function (type) {
-        return "<span>" + TYPE_LABEL[type] + " " + formatNumber(typeStats[type].score) + "/" + typeStats[type].max + "</span>";
+        return "<span>" + TYPE_LABEL[type] + " " + formatNumber(typeStats[type].score) + "/" + typeStats[type].max + " 分</span>";
       }).join("");
     }
     if (el.sideScore) el.sideScore.classList.add("is-visible");
     if (el.sideScoreValue) el.sideScoreValue.textContent = formatNumber(score);
+
+    if (HISTORY && typeof HISTORY.add === "function") {
+      const saved = HISTORY.add({
+        at: new Date().toISOString(),
+        subject: exam.key,
+        subjectName: exam.name,
+        mode: exam.isRandom ? "official-random" : "official-fixed",
+        modeLabel: exam.isRandom ? "官方结构随机卷" : "全真模拟卷",
+        title: exam.name + (exam.isRandom ? " · 随机模拟卷" : " · 全真模拟卷"),
+        url: window.location.pathname.split("/").pop() + window.location.search,
+        score: score,
+        rawScore: score,
+        rawTotal: 100,
+        total: total,
+        correct: correct,
+        partial: partial,
+        wrong: wrong,
+        unanswered: notAnswered,
+        durationSec: examStartedAt ? Math.round((Date.now() - examStartedAt) / 1000) : 0
+      });
+      if (saved && el.resultSummary && el.resultSummary.textContent.indexOf("做题记录") === -1) {
+        el.resultSummary.textContent += " 已保存到做题记录。";
+      }
+    }
+
     if (el.resultPanel) el.resultPanel.hidden = false;
     if (el.topSubmit) {
       el.topSubmit.disabled = true;

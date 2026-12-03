@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="初级会计做题记录：自动保存分章练习和实战演练的得分、正确情况与用时，支持按科目筛选和再次练习。">
+  <title>做题记录 · 初级会计考点通关</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="history-page">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="初级会计考点通关首页">
+        <span class="brand-mark" aria-hidden="true">初</span>
+        <span class="brand-text">
+          <strong>初级会计</strong>
+          <small>考点通关</small>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="index.html#subjects">两科概览</a>
+        <a href="index.html#notes">知识总结</a>
+        <a href="index.html#quick">考前速记</a>
+        <a href="practice.html">分章题库</a>
+        <a class="nav-history" href="history.html" aria-current="page">做题记录</a>
+        <a class="nav-cta" href="mock.html">实战演练</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="quiz-hero history-hero">
+      <div class="container quiz-hero-inner">
+        <p class="eyebrow">学习档案 · 做题记录</p>
+        <h1>每一次练习，都有迹可循</h1>
+        <p class="hero-lead">分章小节、章节测试和官方结构随机卷的成绩会自动保存在本机浏览器。可以回看正确情况、用时，也可以直接再做一次。</p>
+        <ul class="quiz-meta" aria-label="做题记录说明">
+          <li>自动保存</li>
+          <li>按科目筛选</li>
+          <li>保留最近 100 次</li>
+          <li>仅保存在本机</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section history-section">
+      <div class="container">
+        <div class="history-summary" id="historySummary">
+          <div class="history-summary-card">
+            <span>累计练习</span>
+            <strong id="historyTotal">0 <small>次</small></strong>
+          </div>
+          <div class="history-summary-card">
+            <span>平均得分</span>
+            <strong id="historyAverage">0 <small>分</small></strong>
+          </div>
+          <div class="history-summary-card">
+            <span>最高得分</span>
+            <strong id="historyBest">0 <small>分</small></strong>
+          </div>
+          <div class="history-summary-card">
+            <span>待复习</span>
+            <strong id="historyReview">0 <small>题</small></strong>
+          </div>
+        </div>
+
+        <div class="history-panel">
+          <div class="history-toolbar">
+            <div class="history-filters" role="tablist" aria-label="按科目筛选做题记录">
+              <button class="history-filter is-active" type="button" role="tab" aria-selected="true" data-filter="all">全部</button>
+              <button class="history-filter" type="button" role="tab" aria-selected="false" data-filter="shiwu">初级会计实务</button>
+              <button class="history-filter" type="button" role="tab" aria-selected="false" data-filter="jingji">经济法基础</button>
+            </div>
+            <div class="history-tools">
+              <span id="historyCount">共 0 条记录</span>
+              <button class="btn btn-outline btn-small" id="clearHistory" type="button">清空记录</button>
+            </div>
+          </div>
+          <div class="history-list" id="historyList"></div>
+          <div class="history-empty" id="historyEmpty" hidden>
+            <strong>还没有做题记录</strong>
+            <p>完成一次分章练习或实战演练后，成绩会自动记录在这里。</p>
+            <div class="history-empty-actions">
+              <a class="btn btn-primary btn-small" href="practice.html">去分章练习</a>
+              <a class="btn btn-outline btn-small" href="mock.html">去实战演练</a>
+            </div>
+          </div>
+        </div>
+
+        <p class="history-note">记录仅保存在当前浏览器本地，不使用账号登录；更换浏览器、清理站点数据或使用隐私模式后可能看不到历史记录。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true">初</span>
+        <span>初级会计考点通关</span>
+      </div>
+      <p class="footer-note">做题记录仅用于个人备考复盘；试题为原创仿真练习，不代表官方真题。</p>
+    </div>
+  </footer>
+
+  <script src="assets/history-store.js"></script>
+  <script src="assets/history.js"></script>
+</body>
+</html>

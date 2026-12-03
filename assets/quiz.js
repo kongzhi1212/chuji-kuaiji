@@ -6,6 +6,9 @@
   const SECTION_META = window.SECTION_META || {};
   const SECTION_BANK = window.SECTION_BANK || {};
   const SECTION_EXTRA = window.SECTION_EXTRA || {};
+  const CHAPTER_MULTI = window.CHAPTER_MULTI || {};
+  const HISTORY = window.QuizHistory;
+  const startedAt = Date.now();
   if (!BANK || !BANK.shiwu || !BANK.jingji) {
     const desc = document.getElementById("quizDesc");
     if (desc) desc.textContent = "题库加载失败，请刷新页面后重试。";
@@ -51,6 +54,7 @@
     scoreVerdict: document.getElementById("scoreVerdict"),
     resultSummary: document.getElementById("resultSummary"),
     correctCount: document.getElementById("correctCount"),
+    partialCount: document.getElementById("partialCount"),
     wrongCount: document.getElementById("wrongCount"),
     unansweredCount: document.getElementById("unansweredCount"),
     accuracyValue: document.getElementById("accuracyValue"),
@@ -145,6 +149,15 @@
       selectedSections.forEach(function (section) {
         questions = questions.concat(pickSectionQuestions(subject, chapterNo, section));
       });
+      const multiPool = (CHAPTER_MULTI[subject] && CHAPTER_MULTI[subject][chapterNo]) || [];
+      const multi = shuffle(multiPool)[0];
+      if (multi) {
+        questions.push(Object.assign({}, multi, {
+          sourceKey: subject,
+          sourceLabel: "第 " + chapterNo + " 章",
+          sectionTitle: "章节多选"
+        }));
+      }
       questions = shuffle(questions);
     }
 
@@ -172,7 +185,7 @@
       key: subject,
       eyebrow: "章节测试",
       title: BANK[subject].name + " · 第 " + chapterNo + " 章 " + chapterName,
-      description: "本章共 " + selectedSections.length + " 个小节。每个小节随机抽取 1 道单选 + 1 道判断，共 " + questions.length + " 题。",
+      description: "本章共 " + selectedSections.length + " 个小节。每节随机抽取 1 道单选 + 1 道判断，并加入 1 道章节多选，共 " + questions.length + " 题。",
       minutes: 12,
       questions: questions,
       scoreMode: "raw",
@@ -344,20 +357,23 @@
     if (!el.answerGrid) return;
 
     Array.from(el.answerGrid.children).forEach(function (dot, index) {
-      dot.classList.remove("is-answered", "is-correct", "is-wrong", "is-unanswered");
+      dot.classList.remove("is-answered", "is-correct", "is-partial", "is-wrong", "is-unanswered");
       let state = "未作答";
 
       if (submitted) {
         const result = questionResults[index];
-        if (result && result.correct) {
+        if (result && result.status === "correct") {
           dot.classList.add("is-correct");
-          state = "回答正确";
+          state = "全对";
+        } else if (result && result.status === "partial") {
+          dot.classList.add("is-partial");
+          state = "部分得分 " + formatNumber(result.score);
         } else if (!answers[index].size) {
           dot.classList.add("is-unanswered");
           state = "未作答";
         } else {
           dot.classList.add("is-wrong");
-          state = "回答错误";
+          state = "错误";
         }
       } else if (answers[index].size) {
         dot.classList.add("is-answered");
@@ -413,25 +429,60 @@
     updateProgress();
   }
 
-  function isExactAnswer(question, selection) {
-    if (selection.size !== question.answer.length) return false;
-    return question.answer.every(function (index) {
-      return selection.has(index);
+  function scoreQuestion(question, selection) {
+    const points = Number(question.scorePoints) || 0;
+    if (!selection.size) {
+      return { status: "unanswered", score: 0, answered: false, points: points };
+    }
+
+    const hasWrong = Array.from(selection).some(function (index) {
+      return question.answer.indexOf(index) === -1;
     });
+    if (hasWrong) {
+      return { status: "wrong", score: 0, answered: true, points: points };
+    }
+
+    if (selection.size === question.answer.length) {
+      return { status: "correct", score: points, answered: true, points: points };
+    }
+
+    if (question.type === "multi") {
+      const raw = points * selection.size / question.answer.length;
+      const partial = Math.floor(raw * 2) / 2;
+      return {
+        status: partial > 0 ? "partial" : "wrong",
+        score: partial,
+        answered: true,
+        points: points
+      };
+    }
+
+    return { status: "wrong", score: 0, answered: true, points: points };
   }
 
-  function renderFeedback(article, question, selection, isCorrect) {
+  function renderFeedback(article, question, selection, result) {
     const feedback = article.querySelector(".question-feedback");
     if (!feedback) return;
 
-    const isUnanswered = selection.size === 0;
-    const tagText = isUnanswered ? "未作答" : (isCorrect ? "回答正确" : "回答错误");
+    const isUnanswered = result.status === "unanswered";
+    const tagText = isUnanswered
+      ? "未作答"
+      : result.status === "correct"
+        ? "回答正确"
+        : result.status === "partial"
+          ? "部分得分 " + formatNumber(result.score) + "/" + formatPoints(question.scorePoints)
+          : "回答错误";
+    const tagClass = result.status === "correct"
+      ? "is-correct"
+      : result.status === "partial"
+        ? "is-partial"
+        : "is-wrong";
     const selectedText = isUnanswered ? "未作答" : formatAnswer(question, selection);
     const correctText = formatAnswer(question, question.answer);
 
     feedback.innerHTML =
       '<div class="feedback-head">' +
-        '<span class="result-tag ' + (isCorrect ? "is-correct" : "is-wrong") + '">' + tagText + "</span>" +
+        '<span class="result-tag ' + tagClass + '">' + tagText + "</span>" +
         '<span class="answer-line"><b>正确答案：</b>' + escapeHtml(correctText) + "</span>" +
         '<span class="answer-line"><b>你的答案：</b>' + escapeHtml(selectedText) + "</span>" +
       "</div>" +
@@ -450,7 +501,9 @@
     const article = document.getElementById("q-" + (index + 1));
     if (!article || !question) return;
 
-    article.classList.add(result.correct ? "is-correct" : "is-wrong");
+    article.classList.add(
+      result.status === "correct" ? "is-correct" : result.status === "partial" ? "is-partial" : "is-wrong"
+    );
 
     article.querySelectorAll(".option").forEach(function (optionButton) {
       const optionIndex = Number(optionButton.dataset.option);
@@ -468,14 +521,14 @@
       }
     });
 
-    renderFeedback(article, question, selection, result.correct);
+    renderFeedback(article, question, selection, result);
   }
 
   function buildBreakdown(typeStats) {
     return TYPE_ORDER.filter(function (type) {
-      return typeStats[type].total > 0;
+      return typeStats[type].count > 0;
     }).map(function (type) {
-      return "<span>" + TYPE_LABEL[type] + " " + typeStats[type].correct + "/" + typeStats[type].total + "</span>";
+      return "<span>" + TYPE_LABEL[type] + " " + formatNumber(typeStats[type].score) + "/" + typeStats[type].max + " 分</span>";
     }).join("");
   }
 
@@ -494,31 +547,33 @@
     submitted = true;
 
     const typeStats = {
-      single: { total: 0, correct: 0 },
-      multi: { total: 0, correct: 0 },
-      judge: { total: 0, correct: 0 }
+      single: { count: 0, score: 0, max: 0 },
+      multi: { count: 0, score: 0, max: 0 },
+      judge: { count: 0, score: 0, max: 0 }
     };
 
     questionResults = questions.map(function (question, index) {
-      const isCorrect = isExactAnswer(question, answers[index]);
-      typeStats[question.type].total += 1;
-      if (isCorrect) typeStats[question.type].correct += 1;
-      return {
-        correct: isCorrect,
-        answered: answers[index].size > 0,
-        points: question.scorePoints
-      };
+      const result = scoreQuestion(question, answers[index]);
+      typeStats[question.type].count += 1;
+      typeStats[question.type].score += result.score;
+      typeStats[question.type].max += question.scorePoints;
+      return result;
     });
 
     const correct = questionResults.filter(function (result) {
-      return result.correct;
+      return result.status === "correct";
+    }).length;
+    const partial = questionResults.filter(function (result) {
+      return result.status === "partial";
     }).length;
     const wrong = questionResults.filter(function (result) {
-      return result.answered && !result.correct;
+      return result.status === "wrong";
     }).length;
-    const notAnswered = total - correct - wrong;
+    const notAnswered = questionResults.filter(function (result) {
+      return result.status === "unanswered";
+    }).length;
     const earned = questionResults.reduce(function (sum, result) {
-      return sum + (result.correct ? result.points : 0);
+      return sum + result.score;
     }, 0);
     const score = rawTotal ? Math.round((earned / rawTotal) * 1000) / 10 : 0;
     const accuracy = total ? Math.round((correct / total) * 1000) / 10 : 0;
@@ -537,17 +592,43 @@
       el.scoreVerdict.classList.toggle("is-fail", score < 60);
     }
     if (el.resultSummary) {
-      el.resultSummary.textContent = score >= 60
-        ? "共 " + total + " 道题，答对 " + correct + " 道，已达到 60 分及格线。"
-        : "共 " + total + " 道题，答对 " + correct + " 道，未达到 60 分及格线，建议先复习错题考点。";
+      el.resultSummary.textContent =
+        "共 " + total + " 道题：全对 " + correct + " 题，部分得分 " + partial + " 题，错误 " + wrong + " 题，未答 " + notAnswered + " 题。" +
+        "原始得分 " + formatNumber(earned) + "/" + formatNumber(rawTotal) + "，折算 " + formatNumber(score) + " 分。" +
+        (score >= 60 ? "已达到 60 分及格线。" : "未达到 60 分及格线。");
     }
     if (el.correctCount) el.correctCount.innerHTML = correct + " <small>题</small>";
+    if (el.partialCount) el.partialCount.innerHTML = partial + " <small>题</small>";
     if (el.wrongCount) el.wrongCount.innerHTML = wrong + " <small>题</small>";
     if (el.unansweredCount) el.unansweredCount.innerHTML = notAnswered + " <small>题</small>";
     if (el.accuracyValue) el.accuracyValue.innerHTML = formatNumber(accuracy) + " <small>%</small>";
     if (el.resultBreakdown) el.resultBreakdown.innerHTML = buildBreakdown(typeStats);
     if (el.sideScore) el.sideScore.classList.add("is-visible");
     if (el.sideScoreValue) el.sideScoreValue.textContent = formatNumber(score);
+
+    if (HISTORY && typeof HISTORY.add === "function") {
+      const saved = HISTORY.add({
+        at: new Date().toISOString(),
+        subject: quiz.key,
+        subjectName: BANK[quiz.key] ? BANK[quiz.key].name : quiz.key,
+        mode: quiz.kind,
+        modeLabel: quiz.eyebrow,
+        title: quiz.title,
+        url: window.location.pathname.split("/").pop() + window.location.search,
+        score: score,
+        rawScore: Math.round(earned * 10) / 10,
+        rawTotal: Math.round(rawTotal * 10) / 10,
+        total: total,
+        correct: correct,
+        partial: partial,
+        wrong: wrong,
+        unanswered: notAnswered,
+        durationSec: Math.round((Date.now() - startedAt) / 1000)
+      });
+      if (saved && el.resultSummary && el.resultSummary.textContent.indexOf("做题记录") === -1) {
+        el.resultSummary.textContent += "已保存到做题记录。";
+      }
+    }
 
     if (el.resultPanel) el.resultPanel.hidden = false;
     if (el.submitBtn) {
