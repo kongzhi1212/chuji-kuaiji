@@ -1075,6 +1075,24 @@ body::before {
   font-size: 12.5px;
 }
 
+/* 滚动入场：由 motion.js 添加类名；无 JS 或减少动态效果时保持静态 */
+.motion-reveal {
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.5s ease,
+    translate 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.motion-reveal.is-revealed {
+  opacity: 1;
+  translate: 0 0;
+}
+
 /* ---------- Reduced motion ---------- */
 @keyframes ux-rise {
   from {
@@ -1135,6 +1153,10 @@ body::before {
 
   .hero-card {
     animation-delay: 0.08s;
+  }
+
+  .hero-copy {
+    animation-delay: 0.04s;
   }
 
   .subject-card:nth-child(2) {
