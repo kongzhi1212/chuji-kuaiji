@@ -32,13 +32,12 @@
 
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("is-revealed");
-      observer.unobserve(entry.target);
+      var visible = entry.isIntersecting && entry.intersectionRatio >= 0.08;
+      entry.target.classList.toggle("is-revealed", visible);
     });
   }, {
-    threshold: 0.12,
-    rootMargin: "0px 0px -6% 0px"
+    threshold: [0, 0.08, 0.2],
+    rootMargin: "0px 0px -8% 0px"
   });
 
   items.forEach(function (element, index) {

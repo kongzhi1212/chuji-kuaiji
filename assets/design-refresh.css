@@ -1079,6 +1079,12 @@ body::before {
 .motion-reveal {
   opacity: 0;
   translate: 0 14px;
+  transition: none;
+}
+
+.motion-reveal.is-revealed {
+  opacity: 1;
+  translate: 0 0;
   transition:
     opacity 0.5s ease,
     translate 0.55s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1086,11 +1092,6 @@ body::before {
     border-color 0.18s ease,
     transform 0.18s ease;
   transition-delay: var(--reveal-delay, 0ms);
-}
-
-.motion-reveal.is-revealed {
-  opacity: 1;
-  translate: 0 0;
 }
 
 /* ---------- Reduced motion ---------- */
